@@ -1,0 +1,73 @@
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+!frontend/src/lib/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+ENV/
+
+# Next.js / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build
+.pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Vector Database & Upload Storage (runtime data, never commit)
+chroma_db/
+uploads/
+data/
+backend/chroma_db/
+backend/uploads/
+backend/data/
+*.sqlite3
+*.db
+.chroma/
+
+# Benchmark datasets and raw run output (large / regenerable)
+bench/data/
+bench/results/*.json
+!bench/results/.gitkeep
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+
+# macOS / OS Files
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+Thumbs.db
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo

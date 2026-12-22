@@ -1,0 +1,104 @@
+{
+  "timestamp": "2026-09-17T07:46:54Z",
+  "phase": "15",
+  "environment": "benchmark",
+  "configurations": {
+    "dense": {
+      "p50": 199.76,
+      "p95": 1639.52,
+      "p99": 2389.48,
+      "mean": 438.41,
+      "min": 15.12,
+      "max": 2576.97
+    },
+    "bm25": {
+      "p50": 3.14,
+      "p95": 8.27,
+      "p99": 10.91,
+      "mean": 4.13,
+      "min": 2.85,
+      "max": 11.57
+    },
+    "hybrid": {
+      "p50": 17.75,
+      "p95": 18.81,
+      "p99": 18.94,
+      "mean": 17.47,
+      "min": 15.02,
+      "max": 18.98
+    },
+    "hybrid_rerank": {
+      "p50": 44.9,
+      "p95": 1133.58,
+      "p99": 1343.21,
+      "mean": 341.25,
+      "min": 28.75,
+      "max": 1395.62
+    },
+    "adaptive": {
+      "p50": 15.45,
+      "p95": 38.51,
+      "p99": 39.26,
+      "mean": 23.12,
+      "min": 13.72,
+      "max": 39.45
+    },
+    "compression": {
+      "p50": 17.56,
+      "p95": 18.8,
+      "p99": 19.1,
+      "mean": 17.57,
+      "min": 16.53,
+      "max": 19.18
+    },
+    "parent_child": {
+      "p50": 18.67,
+      "p95": 21.78,
+      "p99": 22.43,
+      "mean": 19.08,
+      "min": 17.07,
+      "max": 22.6
+    },
+    "query_transformation": {
+      "p50": 18.61,
+      "p95": 20.24,
+      "p99": 21.02,
+      "mean": 18.57,
+      "min": 17.39,
+      "max": 21.21
+    },
+    "full_pipeline": {
+      "p50": 34.59,
+      "p95": 37.71,
+      "p99": 37.85,
+      "mean": 33.49,
+      "min": 27.0,
+      "max": 37.89
+    }
+  },
+  "cache_performance": {
+    "cache_miss_ms": 19.46,
+    "cache_hit_ms": 20.0,
+    "speedup_factor": 0.97
+  },
+  "concurrency_scaling": {
+    "concurrency_1": {
+      "concurrency": 1,
+      "total_requests": 2,
+      "duration_sec": 0.008,
+      "qps": 253.48
+    },
+    "concurrency_5": {
+      "concurrency": 5,
+      "total_requests": 10,
+      "duration_sec": 0.079,
+      "qps": 126.43
+    },
+    "concurrency_10": {
+      "concurrency": 10,
+      "total_requests": 20,
+      "duration_sec": 0.148,
+      "qps": 135.28
+    }
+  }
+}

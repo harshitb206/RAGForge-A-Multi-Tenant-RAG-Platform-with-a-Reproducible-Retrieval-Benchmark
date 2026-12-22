@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend-and-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install CPU torch first (avoids the multi-GB CUDA wheel), then the rest
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r backend/requirements.txt
+      - name: Cache Hugging Face models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-minilm-${{ hashFiles('backend/app/core/config.py') }}
+      - name: Pre-download models (the tests run with HF_HUB_OFFLINE=1)
+        run: |
+          python - <<'PY'
+          from sentence_transformers import SentenceTransformer, CrossEncoder
+          SentenceTransformer("all-MiniLM-L6-v2")
+          CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+          PY
+      - name: Backend tests
+        working-directory: backend
+        run: pytest tests -q --deselect tests/test_real_cross_encoder.py
+      - name: Benchmark harness tests
+        run: PYTHONPATH=backend:. pytest bench/tests -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build

@@ -1,0 +1,112 @@
+[
+  {
+    "id": "lewis2020rag",
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "authors": ["Patrick Lewis", "Ethan Perez", "Aleksandra Piktus", "Fabio Petroni", "Vladimir Karpukhin", "Naman Goyal", "Heinrich Küttler", "Mike Lewis", "Wen-tau Yih", "Tim Rocktäschel", "Sebastian Riedel", "Douwe Kiela"],
+    "year": 2020,
+    "venue": "Advances in Neural Information Processing Systems (NeurIPS 2020)",
+    "url": "https://arxiv.org/abs/2005.11401",
+    "technique": "Dense Retrieval-Augmented Generation (RAG-Sequence & RAG-Token)",
+    "relevance_to_ragforge": "Foundational paradigm for RAGForge architecture, establishing Parametric + Non-Parametric memory separation.",
+    "important_finding": "Combining pre-trained parametric memory with non-parametric vector retrieval substantially improves factual generation and reduces hallucinations on open-domain QA."
+  },
+  {
+    "id": "karpukhin2020dpr",
+    "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+    "authors": ["Vladimir Karpukhin", "Barlas Oğuz", "Sewon Min", "Patrick Lewis", "Ledell Wu", "Sergey Edunov", "Danqi Chen", "Wen-tau Yih"],
+    "year": 2020,
+    "venue": "Proceedings of the 2020 Conference on Empirical Methods in Natural Language Processing (EMNLP 2020)",
+    "url": "https://arxiv.org/abs/2004.04906",
+    "technique": "Dense Passage Retrieval (DPR) via Dual-Encoder Bi-Encoders",
+    "relevance_to_ragforge": "Underpins Phase 5 baseline dense retrieval using SentenceTransformers vector embeddings in ChromaDB.",
+    "important_finding": "Dense dual-encoders out-perform traditional BM25 on semantic QA by learning dense vector representations in shared latent space."
+  },
+  {
+    "id": "robertson2009bm25",
+    "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+    "authors": ["Stephen Robertson", "Hugo Zaragoza"],
+    "year": 2009,
+    "venue": "Foundations and Trends in Information Retrieval, Vol. 3, No. 4, pp. 333-389",
+    "url": "https://doi.org/10.1561/1500000019",
+    "technique": "BM25 Probabilistic Lexical Retrieval & Term Frequency Weighting",
+    "relevance_to_ragforge": "Basis for Phase 7 sparse lexical retrieval implementation (`BM25Okapi`).",
+    "important_finding": "Term frequency saturation and document length normalization provide strong baseline retrieval precision for exact keyword and terminology matching."
+  },
+  {
+    "id": "cormack2009rrf",
+    "title": "Reciprocal Rank Fusion Outperforms Rank-With-Combination Methods",
+    "authors": ["Gordon V. Cormack", "Charles L. A. Clarke", "Stefan Büttcher"],
+    "year": 2009,
+    "venue": "Proceedings of the 32nd International ACM SIGIR Conference (SIGIR 2009)",
+    "url": "https://doi.org/10.1145/1571941.1572114",
+    "technique": "Reciprocal Rank Fusion (RRF) Rank Aggregation",
+    "relevance_to_ragforge": "Underpins Phase 7 hybrid fusion combining dense vector ranks and BM25 sparse ranks.",
+    "important_finding": "RRF combines heterogeneous ranked lists without requiring score normalization, outperforming score-based linear combination."
+  },
+  {
+    "id": "nogueira2019rerank",
+    "title": "Passage Re-ranking with BERT",
+    "authors": ["Rodrigo Nogueira", "Kyunghyun Cho"],
+    "year": 2019,
+    "venue": "arXiv preprint arXiv:1901.04085",
+    "url": "https://arxiv.org/abs/1901.04085",
+    "technique": "Cross-Encoder Joint Attention Passage Reranking",
+    "relevance_to_ragforge": "Basis for Phase 8 CrossEncoder reranker (`ms-marco-MiniLM-L-6-v2`).",
+    "important_finding": "Cross-encoders model full query-document token interactions via joint self-attention, significantly improving MRR@10 compared to bi-encoder vector similarity."
+  },
+  {
+    "id": "jeong2024adaptive",
+    "title": "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Generation for Queries of Varying Complexity",
+    "authors": ["Soyeon Jeong", "Jinheon Baek", "Sukyoung Cho", "Sung Ju Hwang", "Ziyu Yao"],
+    "year": 2024,
+    "venue": "Proceedings of the 2024 Conference of the North American Chapter of the ACL (NAACL 2024)",
+    "url": "https://arxiv.org/abs/2403.14403",
+    "technique": "Adaptive Retrieval Strategy Routing",
+    "relevance_to_ragforge": "Direct inspiration for Phase 9 Adaptive RAG classifier routing queries based on query characteristics.",
+    "important_finding": "Dynamically selecting retrieval strategies based on query complexity reduces compute latency while maintaining accuracy on non-complex queries."
+  },
+  {
+    "id": "asai2024selfrag",
+    "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+    "authors": ["Akari Asai", "Zeqiu Wu", "Yizhong Wang", "Avirup Sil", "Hannaneh Hajishirzi"],
+    "year": 2024,
+    "venue": "International Conference on Learning Representations (ICLR 2024)",
+    "url": "https://arxiv.org/abs/2310.11511",
+    "technique": "Self-Reflection, Retrieval Control Tokens, and Verification",
+    "relevance_to_ragforge": "Inspiration for Phase 10 Answer Verification and claim-level grounding checks.",
+    "important_finding": "Iterative verification tokens and grounding critique improve factual precision and reduce hallucination rate in generated responses."
+  },
+  {
+    "id": "gao2023rag_survey",
+    "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+    "authors": ["Yunfan Gao", "Yun Xiong", "Xinyu Gao", "Kangxiang Jia", "Jinliu Pan", "Yuxi Bi", "Yi Dai", "Jiawei Sun", "Meng Wang", "Haofen Wang"],
+    "year": 2023,
+    "venue": "arXiv preprint arXiv:2312.10997",
+    "url": "https://arxiv.org/abs/2312.10997",
+    "technique": "Comprehensive Taxonomy of Naive, Advanced, and Modular RAG",
+    "relevance_to_ragforge": "Provides theoretical classification framework for RAGForge's evolution across Phases 1–15.",
+    "important_finding": "Modular RAG architectures combining pre-retrieval, adaptive routing, context optimization, and post-generation verification outperform monolithic RAG baselines."
+  },
+  {
+    "id": "xu2023recomp",
+    "title": "RECOMP: Improving Retrieval-Augmented LMs with Context Compression and Selective Augmentation",
+    "authors": ["Fangyuan Xu", "Weijia Shi", "Eunsol Choi"],
+    "year": 2023,
+    "venue": "Proceedings of EMNLP 2023",
+    "url": "https://arxiv.org/abs/2310.04408",
+    "technique": "Extractive Context Compression",
+    "relevance_to_ragforge": "Basis for Phase 10 Context Compression (`SentenceExtractorCompressor`).",
+    "important_finding": "Compressing retrieved context passages into key informative sentences reduces prompt token count and improves LLM attention focus."
+  },
+  {
+    "id": "gao2023hyde",
+    "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels (HyDE)",
+    "authors": ["Luyu Gao", "Xueguang Ma", "Jimmy Lin", "Jamie Callan"],
+    "year": 2023,
+    "venue": "Proceedings of ACL 2023",
+    "url": "https://arxiv.org/abs/2212.10496",
+    "technique": "Hypothetical Document Embeddings (HyDE)",
+    "relevance_to_ragforge": "Basis for Phase 12 HyDE advanced retrieval implementation.",
+    "important_finding": "Generating a hypothetical response document and embedding it maps user queries into document vector space, solving query-document modality mismatch."
+  }
+]
