@@ -1,0 +1,301 @@
+=====================================================================
+ RAGForge - HOW TO RUN LOCALLY (Windows, PowerShell)   [not deploying]
+=====================================================================
+Project root (open every terminal here):
+  d:\Data from c drive every essential\Harshit1 from c\amity\PROJECTS CODING\ragforge-honest-eval
+
+Your machine (checked): Python 3.11.9, Node v22.14.0, Docker 27.5.1.
+
+WHAT RUNS WHERE (local dev mode)
+  Docker      -> PostgreSQL 16 (port 5432) + Redis 7 (port 6379) ONLY
+  Terminal A  -> Backend  FastAPI/uvicorn   http://localhost:8000
+  Terminal B  -> Frontend Next.js           http://localhost:3000
+  ChromaDB (vector store) is embedded in the backend, writes to a folder.
+  No separate install needed for it.
+
+NOTE: the Makefile uses bash ("source ...", "make"). On Windows PowerShell
+use the direct commands in this file instead. They do the same thing.
+
+---------------------------------------------------------------------
+ STEP 0 - ONE-TIME CHECKS
+---------------------------------------------------------------------
+Open PowerShell in the project root, then:
+
+  python --version        # need 3.11.x
+  node --version          # need 18+ (you have 22)
+  npm --version
+  docker --version
+  docker compose version
+
+START DOCKER DESKTOP FIRST (wait until it says "Engine running").
+If "docker" commands say "cannot connect to the docker daemon", Docker
+Desktop is not open yet.
+
+---------------------------------------------------------------------
+ STEP 1 - .env FILE (already exists in project root)
+---------------------------------------------------------------------
+Backend reads  .env  from the folder you run it in, or one level up
+(backend\ -> project root), so the root .env is found automatically.
+
+Check these lines in .env for LOCAL running:
+
+  DATABASE_URL=postgresql+asyncpg://ragforge:<password>@localhost:5432/ragforge_db
+        ^ host must be  localhost  (NOT "postgres"; "postgres" only works
+          inside Docker networks). Yours is already localhost. Good.
+  REDIS_URL=redis://localhost:6379/0
+        ^ must be localhost. Yours is already correct.
+  POSTGRES_PASSWORD=...   must be the SAME password used inside DATABASE_URL.
+  LLM_PROVIDER=gemini     needs GEMINI_API_KEY filled in.
+                          No key? set  LLM_PROVIDER=mock  (fake answers,
+                          everything else still works, good for demo/test).
+  CHROMA_PERSIST_DIRECTORY=/app/chroma_db
+  UPLOAD_STORAGE_DIR=/app/storage
+        ^ these are Linux/Docker paths. On Windows they resolve to
+          D:\app\... (root of the current drive). Safer for local run:
+              CHROMA_PERSIST_DIRECTORY=./chroma_db
+              UPLOAD_STORAGE_DIR=./storage
+          (relative to wherever uvicorn is started = backend\)
+
+If .env is ever lost:  copy .env.example .env
+then set SECRET_KEY, JWT_SECRET_KEY, POSTGRES_PASSWORD. Generate secrets:
+
+  python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+---------------------------------------------------------------------
+ STEP 2 - START DATABASE + REDIS (Docker)
+---------------------------------------------------------------------
+  docker compose -f infrastructure/docker/docker-compose.yml up -d
+
+(= "make infra-up"). This pulls postgres:16-alpine and redis:7-alpine the
+first time, creates containers  ragforge-postgres  and  ragforge-redis,
+and creates the extensions uuid-ossp and pg_trgm via init-db.sql.
+
+Verify both are "healthy" (takes ~10 sec):
+
+  docker ps
+  docker compose -f infrastructure/docker/docker-compose.yml ps
+
+Test connections directly:
+
+  docker exec ragforge-redis redis-cli ping
+        -> PONG
+  docker exec ragforge-postgres pg_isready -U ragforge -d ragforge_db
+        -> accepting connections
+
+Open a SQL shell in the database (optional, to look at tables):
+
+  docker exec -it ragforge-postgres psql -U ragforge -d ragforge_db
+     \dt          list tables
+     \q           quit
+
+Logs if something is wrong:
+
+  docker logs ragforge-postgres
+  docker logs ragforge-redis
+
+IMPORTANT: Postgres password is fixed the FIRST time the data volume is
+created. If you later change POSTGRES_PASSWORD in .env and get
+"password authentication failed", reset the volume (DELETES DB DATA):
+
+  docker compose -f infrastructure/docker/docker-compose.yml down -v
+  docker compose -f infrastructure/docker/docker-compose.yml up -d
+
+---------------------------------------------------------------------
+ STEP 3 - BACKEND SETUP (one time)
+---------------------------------------------------------------------
+A virtual environment already exists at  .venv  in the project root
+(Python 3.11). Use it. (The Makefile would create backend\.venv; not
+needed.)
+
+  .\.venv\Scripts\Activate.ps1
+
+If PowerShell blocks it ("running scripts is disabled"):
+
+  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+  .\.venv\Scripts\Activate.ps1
+
+Prompt now starts with (.venv). Install dependencies:
+
+  python -m pip install --upgrade pip
+  pip install -r backend/requirements.txt
+
+The first install is large (torch + sentence-transformers, several GB).
+For a smaller CPU-only torch, run this BEFORE the line above:
+
+  pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+(If you only want a fresh venv: python -m venv .venv)
+
+Create the database tables (Alembic migrations, 12 of them):
+
+  cd backend
+  alembic upgrade head
+
+Success looks like "Running upgrade ... -> 012...". Check status anytime:
+
+  alembic current
+  alembic history
+
+Errors: "connection refused" = Docker DB not up (Step 2).
+        "password authentication failed" = password mismatch (Step 1/2).
+
+---------------------------------------------------------------------
+ STEP 4 - RUN BACKEND (Terminal A)
+---------------------------------------------------------------------
+From the project root, venv activated:
+
+  cd backend
+  uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+(= "make backend-dev"). --reload auto-restarts on code changes.
+FIRST START downloads the embedding model all-MiniLM-L6-v2 from Hugging
+Face (needs internet, ~90 MB). The cross-encoder downloads on first use.
+
+Check it:
+  Browser:  http://localhost:8000/health         -> status healthy
+            http://localhost:8000/health/ready   -> checks Postgres + Redis
+            http://localhost:8000/docs           -> Swagger UI (try all APIs)
+  Terminal: curl http://localhost:8000/health
+
+Stop: Ctrl+C
+Port 8000 busy?  netstat -ano | findstr :8000   then
+                 taskkill /PID <pid> /F    (or use --port 8001)
+
+---------------------------------------------------------------------
+ STEP 5 - FRONTEND (Terminal B)
+---------------------------------------------------------------------
+New PowerShell window, project root:
+
+  cd frontend
+  npm install          # one time (node_modules already present; re-run
+                       # if package.json changed or things are missing)
+  npm run dev          # http://localhost:3000
+
+(= "make frontend-setup" and "make frontend-dev").
+
+The frontend calls the backend at http://localhost:8000 by default
+(frontend\src\lib\api.ts). To change it, create  frontend\.env.local :
+
+  NEXT_PUBLIC_API_URL=http://localhost:8000
+
+Use the SERVER ROOT, without /api/v1 (the code adds /api/v1 itself).
+Note: the root .env has NEXT_PUBLIC_API_URL ending in /api/v1 but Next.js
+only reads frontend\.env*, so that line is ignored. Leave it.
+Restart "npm run dev" after changing any env value.
+
+Other npm scripts (frontend\package.json):
+  npm run build    production build (type-checks everything; CI runs this)
+  npm start        serve the production build (run build first)
+  npm run lint     next lint
+  npm ci           clean exact install from package-lock.json (CI style)
+
+Port 3000 busy?  npm run dev -- -p 3001
+  and then add http://localhost:3001 to CORS_ORIGINS in .env, e.g.
+  CORS_ORIGINS=["http://localhost:3000","http://localhost:3001"]
+
+Open http://localhost:3000 -> Register an account (POST /auth/register)
+-> create workspace -> upload documents -> ask questions.
+
+---------------------------------------------------------------------
+ DAILY START / STOP CHEAT SHEET
+---------------------------------------------------------------------
+START (3 things):
+  1. Open Docker Desktop
+     docker compose -f infrastructure/docker/docker-compose.yml up -d
+  2. Terminal A:  .\.venv\Scripts\Activate.ps1 ; cd backend ;
+                  uvicorn app.main:app --reload --port 8000
+  3. Terminal B:  cd frontend ; npm run dev
+
+STOP:
+  Ctrl+C in Terminals A and B
+  docker compose -f infrastructure/docker/docker-compose.yml down
+     (data is kept in Docker volumes; "down -v" would DELETE it)
+
+---------------------------------------------------------------------
+ TESTS
+---------------------------------------------------------------------
+Backend tests (venv active):
+
+  cd backend
+  pytest tests/ -v                    (= make backend-test)
+  pytest tests/ -q --deselect tests/test_real_cross_encoder.py   (what CI runs)
+  pytest tests/test_xxx.py -v         single file
+
+They write only to temp folders. Models must be downloadable/cached.
+
+Benchmark-harness tests (from PROJECT ROOT, venv active):
+
+  $env:PYTHONPATH = "backend;."
+  python -m pytest bench/tests -q     (= make bench-test)
+
+(On Windows PYTHONPATH separator is ";", the Makefile's ":" is Linux/Mac.)
+
+---------------------------------------------------------------------
+ BENCHMARK (the SciFact results on your resume)
+---------------------------------------------------------------------
+From PROJECT ROOT, venv active, PYTHONPATH set as above:
+
+  $env:PYTHONPATH = "backend;."
+  python -m bench.datasets scifact                       # download ~3 MB
+  python -m bench.run_benchmark --dataset-dir bench/data/scifact
+  python -m bench.sweep --dataset-dir bench/data/scifact # tune on train, score on test
+
+Useful flags (run_benchmark):
+  --configs bm25 hybrid adaptive     only some configs
+  --max-queries 50                   quick check
+  --rerank-candidates 20
+  --warmup 5
+Sweep with more embedding models:
+  python -m bench.sweep --dataset-dir bench/data/scifact --embedding-presets minilm bge-small
+
+Output: bench\results\scifact-<timestamp>.md and .json
+Reranker runs are slow on CPU (about 7 s per query), so use --max-queries
+for a quick look. The dataset is already downloaded in bench\data\scifact.
+
+---------------------------------------------------------------------
+ RUNNING EVERYTHING IN DOCKER (optional, "prod-like" but still local)
+---------------------------------------------------------------------
+docker-compose.prod.yml builds backend and frontend images too. It
+REQUIRES POSTGRES_PASSWORD, SECRET_KEY, JWT_SECRET_KEY in .env, and the
+backend refuses to start in production with weak/default secrets.
+Inside Docker the hosts are "postgres"/"redis", compose handles that.
+
+  docker compose -f docker-compose.prod.yml up -d --build
+  docker compose -f docker-compose.prod.yml ps
+  docker compose -f docker-compose.prod.yml logs -f backend
+  docker compose -f docker-compose.prod.yml down
+
+Do not run this at the same time as Step 2 (same ports 5432/6379/8000).
+For normal development use Steps 2-5 instead.
+
+---------------------------------------------------------------------
+ TROUBLESHOOTING QUICK TABLE
+---------------------------------------------------------------------
+Symptom                                   Fix
+----------------------------------------  -----------------------------
+docker: cannot connect to daemon          Start Docker Desktop
+port 5432/6379 already allocated          Local Postgres/Redis running;
+                                          stop it or change *_PORT in .env
+password authentication failed            Step 2 "down -v" volume reset
+alembic: connection refused               Docker DB not healthy yet
+uvicorn: ModuleNotFoundError              venv not activated / pip install
+                                          -r backend/requirements.txt
+"app" not found                           run uvicorn from inside backend\
+/health/ready shows redis unhealthy       REDIS_URL must use localhost
+frontend: network error / CORS            backend not running, or the
+                                          frontend port is not in
+                                          CORS_ORIGINS
+LLM errors / empty answers                set GEMINI_API_KEY or
+                                          LLM_PROVIDER=mock
+Slow first request                        models downloading from
+                                          Hugging Face (first time only)
+bench: ModuleNotFoundError: bench/app     set $env:PYTHONPATH = "backend;."
+                                          and run from the project root
+PowerShell script blocked                 Set-ExecutionPolicy -Scope
+                                          Process -ExecutionPolicy Bypass
+
+Useful URLs:
+  Frontend     http://localhost:3000
+  API docs     http://localhost:8000/docs
+  Health       http://localhost:8000/health   and  /health/ready
+=====================================================================
